@@ -1,8 +1,11 @@
 from django.contrib import admin
+from django.contrib.admin.utils import flatten_fieldsets
+from django.template.response import TemplateResponse
 from django.utils.html import format_html
 
 from data_browser import models
 from data_browser.common import PUBLIC_PERM
+from data_browser.common import SHARE_PERM
 from data_browser.common import has_permission
 from data_browser.common import set_global_state
 from data_browser.helpers import AdminMixin
@@ -46,7 +49,18 @@ class ViewAdmin(AdminMixin, admin.ModelAdmin):
         return False
 
     def has_change_permission(self, request, obj=None):
-        return False
+        if not super().has_change_permission(request, obj):
+            return False
+        if obj is None or request.user.is_superuser:
+            return True
+        return obj.owner == request.user
+
+    def get_readonly_fields(self, request, obj=None):
+        editable = {"name", "folder", "public", "public_slug", "limit"}
+        if has_permission(request.user, SHARE_PERM):
+            editable.add("shared")
+        fields = flatten_fieldsets(self.get_fieldsets(request, obj))
+        return [f for f in fields if f not in editable]
 
     def get_fieldsets(self, request, obj=None):
         res = super().get_fieldsets(request, obj)
@@ -63,7 +77,8 @@ class ViewAdmin(AdminMixin, admin.ModelAdmin):
             request=request, set_ddb=False, admin_site_name=site_name
         ):
             res = super().changeform_view(request, object_id, *args, **kwargs)
-            res.render()
+            if isinstance(res, TemplateResponse):
+                res.render()
         return res
 
     @staticmethod

@@ -153,8 +153,84 @@ def get_admin_details(rf):
 
 
 @pytest.fixture
+def get_editable_fields(rf):
+    def helper(user, obj):
+        request = rf.get("/")
+        request.user = user
+        view_admin = ViewAdmin(View, admin.site)
+        fields = set(flatten_fieldsets(view_admin.get_fieldsets(request, obj)))
+        return fields - set(view_admin.get_readonly_fields(request, obj))
+
+    return helper
+
+
+def test_editable_fields_superuser(admin_user, get_editable_fields, view):
+    assert get_editable_fields(admin_user, view) == {
+        "name",
+        "folder",
+        "public",
+        "public_slug",
+        "shared",
+        "limit",
+    }
+
+
+def test_editable_fields_staff(staff_user, get_editable_fields, view):
+    assert get_editable_fields(staff_user, view) == {"name", "folder", "limit"}
+
+
+def test_edit_view(view, admin_client, admin_user, mocker):
+    mocker.patch.object(ViewAdmin, "message_user")  # no messages middleware in tests
+    view.save()
+    assert (view.name, view.folder, view.limit, view.shared) == ("", "", 1000, False)
+
+    res = admin_client.post(
+        f"/admin/data_browser/view/{view.pk}/change/",
+        {
+            "name": "new name",
+            "folder": "new folder",
+            "public": "on",
+            "public_slug": "newslug",
+            "shared": "on",
+            "limit": "5",
+            "owner": "",
+            "fields": "hacked",
+        },
+    )
+    assert res.status_code == 302
+
+    view.refresh_from_db()
+    assert view.name == "new name"
+    assert view.folder == "new folder"
+    assert view.public
+    assert view.public_slug == "newslug"
+    assert view.shared
+    assert view.limit == 5
+    assert view.owner == admin_user
+    assert view.fields == "name+0,size-1,size_unit"
+
+
+def test_cant_edit_others_view(view, staff_user, other_user, client, mocker):
+    mocker.patch.object(ViewAdmin, "message_user")  # no messages middleware in tests
+    view.save()
+    client.force_login(staff_user)
+    url = f"/admin/data_browser/view/{view.pk}/change/"
+    assert client.post(url, {"name": "a", "limit": "5"}).status_code == 302
+
+    view.refresh_from_db()
+    assert view.name == "a"
+
+    view.owner = other_user
+    view.save()
+    assert client.post(url, {"name": "b", "limit": "5"}).status_code == 403
+    view.refresh_from_db()
+    assert view.name == "a"
+
+
+@pytest.fixture
 def staff_user(admin_user):
     admin_user.is_superuser = False
+    admin_user.save()
     admin_user.user_permissions.add(Permission.objects.get(codename="change_view"))
     return admin_user
 
