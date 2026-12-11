@@ -59,7 +59,7 @@ settings.configure(
     USE_I18N=True,
     USE_TZ=True,
     TIME_ZONE="UTC",
-    SECRET_KEY="secret",  # noqa: S106
+    SECRET_KEY="secret",
     DEFAULT_AUTO_FIELD="django.db.models.AutoField",
 )
 

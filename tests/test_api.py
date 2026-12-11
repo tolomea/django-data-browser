@@ -118,6 +118,7 @@ class TestViewList:
                     "query": "name__contains=sql",
                     "publicLink": "N/A",
                     "googleSheetsFormula": "N/A",
+                    "publicAuthHeader": "N/A",
                     "link": (
                         "/query/core.Product/admin.html?name__contains=sql&limit=1000"
                     ),
@@ -425,6 +426,7 @@ class TestViewList:
             "query": "",
             "publicLink": link,
             "googleSheetsFormula": f'=importdata("{link}")',
+            "publicAuthHeader": "N/A",
             "link": "/query/core.Product/.html?limit=1000",
             "createdTime": ANY(str),
             "pk": view.pk,
@@ -442,6 +444,39 @@ class TestViewList:
         assert view.model_name == "core.Product"
         assert view.fields == ""
         assert view.query == ""
+
+
+def test_post_secret_required(admin_client, settings):
+    def post():
+        resp = admin_client.post(
+            "/data_browser/api/views/",
+            json.dumps({"model": "core.Product"}),
+            content_type="application/json",
+        )
+        assert resp.status_code == 200
+        return View.objects.get(pk=resp.json()["pk"])
+
+    assert post().public_secret == ""
+
+    settings.DATA_BROWSER_REQUIRE_PUBLIC_SECRET = True
+    view_1 = post()
+    view_2 = post()
+    assert len(view_1.public_secret) == 32
+    assert view_1.public_secret != view_2.public_secret
+
+
+def test_shared_views_hide_owner_only_fields(admin_client, other_view):
+    other_view.shared = True
+    other_view.public = True
+    other_view.save()
+
+    resp = admin_client.get("/data_browser/api/views/")
+    assert resp.status_code == 200
+    [owner] = resp.json()["shared"]
+    [entry] = owner["entries"]
+    assert entry["name"] == "name2"
+    for key in ["publicLink", "googleSheetsFormula", "publicAuthHeader"]:
+        assert key not in entry
 
 
 class TestViewDetail:
@@ -466,6 +501,7 @@ class TestViewDetail:
             "query": "name__contains=sql",
             "publicLink": "N/A",
             "googleSheetsFormula": "N/A",
+            "publicAuthHeader": "N/A",
             "link": "/query/core.Product/admin.html?name__contains=sql&limit=1000",
             "createdTime": ANY(str),
             "pk": view.pk,
@@ -519,6 +555,7 @@ class TestViewDetail:
             "query": "name__contains=sql",
             "publicLink": link,
             "googleSheetsFormula": f'=importdata("{link}")',
+            "publicAuthHeader": "N/A",
             "link": "/query/core.Product/admin.html?name__contains=sql&limit=1000",
             "createdTime": ANY(str),
             "pk": view.pk,
@@ -558,6 +595,7 @@ class TestViewDetail:
             "query": "name__contains=sql",
             "publicLink": "N/A",
             "googleSheetsFormula": "N/A",
+            "publicAuthHeader": "N/A",
             "link": "/query/core.Product/admin.html?name__contains=sql&limit=123",
             "createdTime": ANY(str),
             "pk": view.pk,

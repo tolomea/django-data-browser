@@ -47,3 +47,30 @@ def test_google_sheets_formula(view, global_request, settings):
     assert (
         view.google_sheets_formula() == "Public Views are disabled in Django settings."
     )
+
+
+def test_google_sheets_formula_with_secret(view, global_request):
+    view.public_secret = "sekrit"
+    assert view.google_sheets_formula() == "N/A"
+    view.public = True
+    expected = "N/A, Google Sheets can't send the auth header."
+    assert view.google_sheets_formula() == expected
+
+
+def test_public_link_secret_required(view, global_request, settings):
+    view.public = True
+    expected = f"http://testserver/data_browser/view/{view.public_slug}.csv"
+    assert view.public_link() == expected
+
+    settings.DATA_BROWSER_REQUIRE_PUBLIC_SECRET = True
+    expected_error = "Public Views require a secret, set one in the admin."
+    assert view.public_link() == expected_error
+
+    view.public_secret = "sekrit"
+    assert view.public_link() == expected
+
+
+def test_public_auth_header(view):
+    assert view.public_auth_header() == "N/A"
+    view.public_secret = "sekrit"
+    assert view.public_auth_header() == "Authorization: Bearer sekrit"

@@ -170,6 +170,7 @@ def test_editable_fields_superuser(admin_user, get_editable_fields, view):
         "folder",
         "public",
         "public_slug",
+        "public_secret",
         "shared",
         "limit",
     }
@@ -191,6 +192,7 @@ def test_edit_view(view, admin_client, admin_user, mocker):
             "folder": "new folder",
             "public": "on",
             "public_slug": "newslug",
+            "public_secret": "newsecret",
             "shared": "on",
             "limit": "5",
             "owner": "",
@@ -204,6 +206,7 @@ def test_edit_view(view, admin_client, admin_user, mocker):
     assert view.folder == "new folder"
     assert view.public
     assert view.public_slug == "newslug"
+    assert view.public_secret == "newsecret"
     assert view.shared
     assert view.limit == 5
     assert view.owner == admin_user
@@ -247,6 +250,7 @@ class TestAdminFieldsSuperUser:
             "owner",
             "public",
             "public_slug",
+            "public_secret",
             "query",
             "created_time",
             "google_sheets_formula",
@@ -271,6 +275,7 @@ class TestAdminFieldsSuperUser:
             "owner",
             "public",
             "public_slug",
+            "public_secret",
             "query",
             "created_time",
             "google_sheets_formula",

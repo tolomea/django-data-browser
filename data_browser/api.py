@@ -10,6 +10,7 @@ from data_browser.common import set_global_state
 from data_browser.common import str_user
 from data_browser.common import users_with_permission
 from data_browser.models import View
+from data_browser.models import get_secret
 from data_browser.util import group_by
 
 
@@ -61,21 +62,25 @@ def name_sort(entries):
 
 
 def serialize(view):
-    return {
+    can_edit = global_state.request.user == view.owner
+    res = {
         **{
             api_field_name: getattr(view, model_field_name)
             for model_field_name, api_field_name, clean in WRITABLE_FIELDS
         },
-        "publicLink": view.public_link(),
-        "googleSheetsFormula": view.google_sheets_formula(),
         "link": view.get_query().get_url("html"),
         "createdTime": f"{view.created_time:%Y-%m-%d %H:%M:%S}",
         "pk": view.pk,
         "shared": bool(view.shared and view.name),
         "valid": view.is_valid(),
-        "can_edit": global_state.request.user == view.owner,
+        "can_edit": can_edit,
         "type": "view",
     }
+    if can_edit:
+        res["publicLink"] = view.public_link()
+        res["googleSheetsFormula"] = view.google_sheets_formula()
+        res["publicAuthHeader"] = view.public_auth_header()
+    return res
 
 
 def serialize_list(views, *, include_invalid=False):
@@ -138,9 +143,12 @@ def view_list(request):
         })
     elif request.method == "POST":
         data = json.loads(request.body)
-        view = View.objects.create(
+        view = View(
             owner=request.user, admin_site=_get_admin_site_name(), **deserialize(data)
         )
+        if global_state.settings.DATA_BROWSER_REQUIRE_PUBLIC_SECRET:
+            view.public_secret = get_secret()
+        view.save()
         return JsonResponse(serialize(view))
     else:
         return HttpResponse(status=400)

@@ -182,6 +182,14 @@ function SavedViewPage(props) {
                         </td>
                       </tr>
                       <tr>
+                        <th>Auth header:</th>
+                        <td>
+                          <p>
+                            <CopyText text={view.publicAuthHeader} />
+                          </p>
+                        </td>
+                      </tr>
+                      <tr>
                         <th>Google Sheets:</th>
                         <td>
                           <p>

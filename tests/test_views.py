@@ -419,6 +419,48 @@ def test_view_bad_field(admin_client):
 
 
 @pytest.mark.usefixtures("products")
+def test_view_secret(client, admin_user):
+    view = data_browser.models.View.objects.create(
+        model_name="core.Product",
+        fields="size-0,name+1,size_unit",
+        query="size__lt=2&id__gt=0",
+        owner=admin_user,
+        public=True,
+        public_secret="sekrit",
+    )
+    url = f"/data_browser/view/{view.public_slug}.json"
+
+    assert client.get(url).status_code == 404
+    assert client.get(url, HTTP_AUTHORIZATION="Bearer wrong").status_code == 404
+    assert client.get(url, HTTP_AUTHORIZATION="sekrit").status_code == 404
+    assert client.get(url, HTTP_AUTHORIZATION="Bearer sekrit").status_code == 200
+
+    view.public_secret = ""
+    view.save()
+    assert client.get(url).status_code == 200
+
+
+@pytest.mark.usefixtures("products")
+def test_view_secret_required(client, admin_user, settings):
+    view = data_browser.models.View.objects.create(
+        model_name="core.Product",
+        fields="size-0,name+1,size_unit",
+        query="size__lt=2&id__gt=0",
+        owner=admin_user,
+        public=True,
+    )
+    url = f"/data_browser/view/{view.public_slug}.json"
+    assert client.get(url).status_code == 200
+
+    settings.DATA_BROWSER_REQUIRE_PUBLIC_SECRET = True
+    assert client.get(url).status_code == 404
+
+    view.public_secret = "sekrit"
+    view.save()
+    assert client.get(url, HTTP_AUTHORIZATION="Bearer sekrit").status_code == 200
+
+
+@pytest.mark.usefixtures("products")
 def test_action(admin_client):
     url = "/data_browser/query/core.Product/id.%s"
 

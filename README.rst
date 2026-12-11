@@ -59,31 +59,33 @@ Installation
 Settings
 --------
 
-+------------------------------------+----------------+---------------------------------+----------------------------------------------------------------------------------------------------+
-| Name                               | Default        | Docs Section                    | Function                                                                                           |
-+====================================+================+=================================+====================================================================================================+
-| ``DATA_BROWSER_ADMIN_FIELD_NAME``  | ``admin``      |                                 | Set the name for the "open in Django admin" field.                                                 |
-+------------------------------------+----------------+---------------------------------+----------------------------------------------------------------------------------------------------+
-| ``DATA_BROWSER_ALLOW_PUBLIC``      | ``False``      | `Security`_                     | Allow selected saved views to be accessed without admin login in limited circumstances.            |
-+------------------------------------+----------------+---------------------------------+----------------------------------------------------------------------------------------------------+
-| ``DATA_BROWSER_AUTH_USER_COMPAT``  | ``True``       | `Performance`_                  | When calling ``get_fieldsets`` on a ``UserAdmin`` always pass an instance of the associated model. |
-+------------------------------------+----------------+---------------------------------+----------------------------------------------------------------------------------------------------+
-| ``DATA_BROWSER_DEFAULT_ROW_LIMIT`` | ``1000``       |                                 | The default value for the row limit selector in the UI.                                            |
-+------------------------------------+----------------+---------------------------------+----------------------------------------------------------------------------------------------------+
-| ``DATA_BROWSER_DEV``               | ``False``      | CONTRIBUTING.rst                | Enable proxying frontend to JS dev server.                                                         |
-+------------------------------------+----------------+---------------------------------+----------------------------------------------------------------------------------------------------+
-| ``DATA_BROWSER_FE_DSN``            | ``None``       | `Sentry`_                       | The DSN the frontend sentry should report to, disabled by default.                                 |
-+------------------------------------+----------------+---------------------------------+----------------------------------------------------------------------------------------------------+
-| ``DATA_BROWSER_USING_DB``          | ``"default"``  | `Performance`_                  | Specify a database alias to use by default on all database queries.                                |
-+------------------------------------+----------------+---------------------------------+----------------------------------------------------------------------------------------------------+
-| ``DATA_BROWSER_ADMIN_OPTIONS``     | ``{}``         | `Specifying models and fields`_ | Set admin specific configuration options.                                                          |
-+------------------------------------+----------------+---------------------------------+----------------------------------------------------------------------------------------------------+
-| ``DATA_BROWSER_APPS_EXPANDED``     | ``True``       |                                 | Are the app sections of the homepage model list expanded by default.                               |
-+------------------------------------+----------------+---------------------------------+----------------------------------------------------------------------------------------------------+
-| ``DATA_BROWSER_ADMIN_SITE``        | ``admin.site`` | `Admin Site`_                   | Specify an ``admin.AdminSite`` to use, or a dotted path string to one.                             |
-+------------------------------------+----------------+---------------------------------+----------------------------------------------------------------------------------------------------+
-| ``DATA_BROWSER_ACTIONS_ENABLED``   | ``True``       | `Admin Actions`_                | Enable Django admin actions in the data browser.                                                   |
-+------------------------------------+----------------+---------------------------------+----------------------------------------------------------------------------------------------------+
++----------------------------------------+----------------+---------------------------------+----------------------------------------------------------------------------------------------------+
+| Name                                   | Default        | Docs Section                    | Function                                                                                           |
++========================================+================+=================================+====================================================================================================+
+| ``DATA_BROWSER_ADMIN_FIELD_NAME``      | ``admin``      |                                 | Set the name for the "open in Django admin" field.                                                 |
++----------------------------------------+----------------+---------------------------------+----------------------------------------------------------------------------------------------------+
+| ``DATA_BROWSER_ALLOW_PUBLIC``          | ``False``      | `Security`_                     | Allow selected saved views to be accessed without admin login in limited circumstances.            |
++----------------------------------------+----------------+---------------------------------+----------------------------------------------------------------------------------------------------+
+| ``DATA_BROWSER_REQUIRE_PUBLIC_SECRET`` | ``False``      | `Security`_                     | Require public views to have a secret, and generate one for views created in the UI.               |
++----------------------------------------+----------------+---------------------------------+----------------------------------------------------------------------------------------------------+
+| ``DATA_BROWSER_AUTH_USER_COMPAT``      | ``True``       | `Performance`_                  | When calling ``get_fieldsets`` on a ``UserAdmin`` always pass an instance of the associated model. |
++----------------------------------------+----------------+---------------------------------+----------------------------------------------------------------------------------------------------+
+| ``DATA_BROWSER_DEFAULT_ROW_LIMIT``     | ``1000``       |                                 | The default value for the row limit selector in the UI.                                            |
++----------------------------------------+----------------+---------------------------------+----------------------------------------------------------------------------------------------------+
+| ``DATA_BROWSER_DEV``                   | ``False``      | CONTRIBUTING.rst                | Enable proxying frontend to JS dev server.                                                         |
++----------------------------------------+----------------+---------------------------------+----------------------------------------------------------------------------------------------------+
+| ``DATA_BROWSER_FE_DSN``                | ``None``       | `Sentry`_                       | The DSN the frontend sentry should report to, disabled by default.                                 |
++----------------------------------------+----------------+---------------------------------+----------------------------------------------------------------------------------------------------+
+| ``DATA_BROWSER_USING_DB``              | ``"default"``  | `Performance`_                  | Specify a database alias to use by default on all database queries.                                |
++----------------------------------------+----------------+---------------------------------+----------------------------------------------------------------------------------------------------+
+| ``DATA_BROWSER_ADMIN_OPTIONS``         | ``{}``         | `Specifying models and fields`_ | Set admin specific configuration options.                                                          |
++----------------------------------------+----------------+---------------------------------+----------------------------------------------------------------------------------------------------+
+| ``DATA_BROWSER_APPS_EXPANDED``         | ``True``       |                                 | Are the app sections of the homepage model list expanded by default.                               |
++----------------------------------------+----------------+---------------------------------+----------------------------------------------------------------------------------------------------+
+| ``DATA_BROWSER_ADMIN_SITE``            | ``admin.site`` | `Admin Site`_                   | Specify an ``admin.AdminSite`` to use, or a dotted path string to one.                             |
++----------------------------------------+----------------+---------------------------------+----------------------------------------------------------------------------------------------------+
+| ``DATA_BROWSER_ACTIONS_ENABLED``       | ``True``       | `Admin Actions`_                | Enable Django admin actions in the data browser.                                                   |
++----------------------------------------+----------------+---------------------------------+----------------------------------------------------------------------------------------------------+
 
 
 Permissions
@@ -106,6 +108,8 @@ The only exception to this is "Public Saved Views" these are views which have be
 You can use the admin permission ``data_browser | view | Can make a saved view publically available`` to restrict who can make views public. To be public the view must be marked as public and owned by someone who has the permission.
 
 Additionally the entire public views system is gated by the Django settings value ``DATA_BROWSER_ALLOW_PUBLIC``.
+
+Public views can also have a secret, editable in the admin. When it is set, requests must include the header ``Authorization: Bearer <secret>``, which is shown on the saved view page. Google Sheets can't send the header, so it only works with views without a secret. Setting ``DATA_BROWSER_REQUIRE_PUBLIC_SECRET`` makes the secret mandatory for public views and gives views created in the UI a random one. Note Apache mod_wsgi strips the ``Authorization`` header unless ``WSGIPassAuthorization On`` is set.
 
 Sentry
 ------
@@ -477,7 +481,8 @@ Release History
 +---------+------------+----------------------------------------------------------------------------------------------------------+
 | Version | Date       | Summary                                                                                                  |
 +=========+============+==========================================================================================================+
-|         |            | Allow editing of saved views in the admin, limited to owner and super users.                             |
+|         |            | | Allow editing of saved views in the admin, limited to owner and super users.                           |
+|         |            | | Add an optional secret to public views, sent as an ``Authorization: Bearer`` header.                   |
 +---------+------------+----------------------------------------------------------------------------------------------------------+
 | 4.2.16  | 2026-10-19 | Update frontend package versions.                                                                        |
 +---------+------------+----------------------------------------------------------------------------------------------------------+

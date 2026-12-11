@@ -34,6 +34,7 @@ class ViewAdmin(AdminMixin, admin.ModelAdmin):
                 "fields": [
                     "public",
                     "public_slug",
+                    "public_secret",
                     "public_link",
                     "google_sheets_formula",
                 ]
@@ -56,7 +57,7 @@ class ViewAdmin(AdminMixin, admin.ModelAdmin):
         return obj.owner == request.user
 
     def get_readonly_fields(self, request, obj=None):
-        editable = {"name", "folder", "public", "public_slug", "limit"}
+        editable = {"name", "folder", "public", "public_slug", "public_secret", "limit"}
         if has_permission(request.user, SHARE_PERM):
             editable.add("shared")
         fields = flatten_fieldsets(self.get_fieldsets(request, obj))

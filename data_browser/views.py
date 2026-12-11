@@ -1,5 +1,6 @@
 import cProfile
 import csv
+import hmac
 import io
 import json
 import marshal
@@ -273,6 +274,18 @@ def query(request, *, model_name, fields="", media):
         return _data_response(query, media, privileged=True)
 
 
+def _has_public_secret(request, view):
+    if not view.public_secret:
+        return not global_state.settings.DATA_BROWSER_REQUIRE_PUBLIC_SECRET
+    if "Authorization" not in request.headers:
+        return False
+    # constant time to avoid leaking the secret through timing
+    return hmac.compare_digest(
+        request.headers["Authorization"].encode(),
+        f"Bearer {view.public_secret}".encode(),
+    )
+
+
 def view(request, pk, media):
     view = get_object_or_404(View.objects.filter(public=True), public_slug=pk)
     with set_global_state(
@@ -286,6 +299,7 @@ def view(request, pk, media):
             )
             and has_permission(view.owner, PUBLIC_PERM)
             and global_state.settings.DATA_BROWSER_ALLOW_PUBLIC
+            and _has_public_secret(request, view)
             and view.is_valid()
         ):
             query = view.get_query()

@@ -15,6 +15,10 @@ def get_id():
     return crypto.get_random_string(length=12)
 
 
+def get_secret():
+    return crypto.get_random_string(length=32)
+
+
 class View(models.Model):
     class Meta:
         permissions = [
@@ -34,6 +38,7 @@ class View(models.Model):
 
     public = models.BooleanField(default=False)
     public_slug = models.CharField(max_length=12, default=get_id, blank=False)
+    public_secret = models.CharField(max_length=64, default="", blank=True)
     shared = models.BooleanField(default=False)
 
     admin_site = models.CharField(max_length=200, default="admin")
@@ -65,6 +70,12 @@ class View(models.Model):
             if not global_state.settings.DATA_BROWSER_ALLOW_PUBLIC:
                 return "Public Views are disabled in Django settings."
 
+            if (
+                global_state.settings.DATA_BROWSER_REQUIRE_PUBLIC_SECRET
+                and not self.public_secret
+            ):
+                return "Public Views require a secret, set one in the admin."
+
             if not self.is_valid():
                 return "View is invalid"
 
@@ -79,7 +90,14 @@ class View(models.Model):
         return self._public_url("{url}")
 
     def google_sheets_formula(self):
+        if self.public_secret:
+            return self._public_url("N/A, Google Sheets can't send the auth header.")
         return self._public_url('=importdata("{url}")')
+
+    def public_auth_header(self):
+        if not self.public_secret:
+            return "N/A"
+        return f"Authorization: Bearer {self.public_secret}"
 
     def __str__(self):
         return f"{self.model_name} view: {self.name}"
