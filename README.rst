@@ -481,7 +481,7 @@ Release History
 +---------+------------+----------------------------------------------------------------------------------------------------------+
 | Version | Date       | Summary                                                                                                  |
 +=========+============+==========================================================================================================+
-|         |            | | Allow editing of saved views in the admin, limited to owner and super users.                           |
+| 4.2.17  | 2026-12-11 | | Allow editing of saved views in the admin, limited to owner and super users.                           |
 |         |            | | Add an optional secret to public views, sent as an ``Authorization: Bearer`` header.                   |
 +---------+------------+----------------------------------------------------------------------------------------------------------+
 | 4.2.16  | 2026-10-19 | Update frontend package versions.                                                                        |
